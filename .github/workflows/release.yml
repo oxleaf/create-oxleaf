@@ -1,0 +1,59 @@
+# Publishes create-oxleaf to npm when a maintainer pushes a tag `v*`. npm trusts this workflow by
+# name (trusted publishing), so no token is stored anywhere. The release of oxleaf/starter with the
+# same tag must be out: its archives are compared with the checksums that ship in this package.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # npm's trusted publishing reads the workflow's OIDC token.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          registry-url: https://registry.npmjs.org
+      - name: Check the version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          pins=$(node -p "require('./starters.json').version")
+          if [ "$version" != "${GITHUB_REF_NAME#v}" ] || [ "$pins" != "$version" ]; then
+            echo "The tag $GITHUB_REF_NAME, package.json ($version) and starters.json ($pins) differ"
+            exit 1
+          fi
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+      - name: Check the starter archives
+        run: |
+          for frontend in vue react; do
+            curl -fsSL --retry 5 -o "$RUNNER_TEMP/$frontend.tar.gz" \
+              "https://github.com/oxleaf/starter/releases/download/v$VERSION/starter-$frontend.tar.gz"
+            echo "$(node -p "require('./starters.json').$frontend")  $RUNNER_TEMP/$frontend.tar.gz" |
+              sha256sum --check
+          done
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      # Until there is a stable version, every release is `latest`, which `npm create` installs.
+      - run: npm publish --access public --tag latest

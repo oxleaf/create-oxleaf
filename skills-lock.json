@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "git-conventions": {
+      "commit": "8a18fdb9bd60b6984789655f2e311601dd7d6627",
+      "computedHash": "d437e630313434194b9958aa137add6816857b9c8f3bfd51236a7c6f51b9cd57",
+      "skillPath": "skills/git-conventions/SKILL.md",
+      "source": "oxleaf/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
