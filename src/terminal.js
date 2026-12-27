@@ -1,18 +1,19 @@
 import { createInterface, emitKeypressEvents } from "node:readline";
 
-// The two pieces of the Oxleaf mark sit beside the lowercase wordmark.
+// docs/brand/oxleaf-mark.svg in braille characters, which are fine enough for its lines. The
+// lowercase wordmark sits beside it.
 const mark = [
-  ["     ▄▄███████▄▄", ""],
-  ["   ▄████▀▀▀▀▀████▄", ""],
-  [" ▄███▀         ▀███▄", ""],
-  [" ███▀            ███▄", ""],
-  ["███▀", "              ▄▄▄"],
-  ["███", "        ▄▄████████"],
-  ["███", "      ▄███████████"],
-  [" ███", "   ▄█████▀██████▀"],
-  [" ▀███▄", "▄███▀▄▄██████▀"],
-  ["   ▀█", " ██▀▄███████▀"],
-  ["", "      ▀ ▄█████▀▀"],
+  "     ⢀⣤⣶⠿⠿⠿⢷⣦⣄⡀",
+  "    ⢠⣿⠋ ⣠⣶⠿⠛⠛⠻⠿⣷⣤⡀",
+  "   ⢠⣿⠃⢠⣾⠋⢀⣤⣶⣶⣤⡀⠈⠻⣷⡄",
+  "  ⢠⣿⠃⢠⣿⠃⣠⣿⠋⠁ ⠙⢿⣆ ⠘⢿⣆",
+  " ⢠⣿⠃⢠⡿⠁⣰⣿⠃    ⠈⢻⣧⡀⠈⢿⣦",
+  "⢠⣿⠃⢀⡿⠁⣰⣿⠃       ⢻⣷⡀⠈⢿⡇",
+  "⣿⡇⢀⡾⠁ ⠿⠿⢶⣶⣶⣤⣄⣀ ⢀⣼⣿⣷ ⢸⣿",
+  "⠙⢿⣾⣧⣤⣤⣤⣄⣀⣀⣀⠉⠙⠛⠿⠟⠋⢸⣿ ⢸⣿",
+  "  ⠸⣿⡉⠉⠉⠉⠉⠛⠛⠿⢷⣶⣤⣤⣴⡿⠋⢀⣾⠇",
+  "   ⠻⣷⣄⣀⣀⡀     ⠉⠉⠁⢀⣴⡿⠋",
+  "    ⠈⠉⠛⠛⠛⠿⠿⠿⣶⣶⣶⣶⠿⠟⠋",
 ];
 
 const word = [
@@ -61,19 +62,17 @@ export function prompts(stdin = process.stdin, stderr = process.stderr, env = pr
   const color = !plain && env.NO_COLOR === undefined && stderr.hasColors?.();
   const paint = (code, text) => (color && text ? "\x1b[" + code + "m" + text + "\x1b[0m" : text);
   const rgb = color && stderr.hasColors(1 << 24);
-  const rust = (text) => paint(rgb ? "38;2;169;72;30" : "33", text);
   const leaf = (text) => paint(rgb ? "38;2;63;143;127" : "36", text);
   const bold = (text) => paint("1", text);
   const menus = !plain && width >= 58;
   const write = (text) => stderr.write(text);
 
-  if (width >= 74 && (!stderr.rows || stderr.rows >= 22)) {
+  // The mark has one colour: the terminal's own, so it reads on a light and a dark background.
+  if (!plain && width >= 74 && (!stderr.rows || stderr.rows >= 22)) {
     write("\n");
-    for (const [i, [ring, blade]] of mark.entries()) {
+    for (const [i, line] of mark.entries()) {
       const letters = word[i - 2];
-      const gap = letters ? " ".repeat(25 - ring.length - blade.length) : "";
-      const line = "  " + rust(ring) + leaf(blade) + gap + bold(letters ?? "") + "\n";
-      write(plain ? line.replaceAll("█", "#").replaceAll("▄", "+").replaceAll("▀", '"') : line);
+      write("  " + (letters ? line.padEnd(25) + bold(letters) : line) + "\n");
     }
   }
   write("\n  " + bold("Oxleaf") + "  /  New site\n");
