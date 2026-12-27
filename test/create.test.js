@@ -235,16 +235,15 @@ function terminal(columns, env = {}) {
   return { input, ui, output: () => output };
 }
 
-test("the mark uses the Oxleaf palette when the terminal supports it", () => {
+test("the mark shows when the terminal has room and characters for it", () => {
   const full = terminal(80).output();
-  expect(full).toContain("38;2;169;72;30");
-  expect(full).toContain("38;2;63;143;127");
+  expect(full).toContain("⣿");
   expect(full).toContain("████");
   const compact = terminal(40).output();
   expect(compact).toContain("Oxleaf");
-  expect(compact).not.toContain("█");
+  expect(compact).not.toMatch(/[█⣿]/);
   const plain = terminal(80, { TERM: "dumb" }).output();
-  expect(plain).toContain("####");
+  expect(plain).toContain("Oxleaf");
   expect(plain).toMatch(/^[ -~\n]+$/);
 });
 
